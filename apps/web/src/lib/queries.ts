@@ -93,6 +93,7 @@ export const queryKeys = {
   syncRuns: (id: string) => ["connections", id, "sync-runs"] as const,
   providers: ["providers"] as const,
   settings: ["settings"] as const,
+  apiTokens: ["api-tokens"] as const,
   budget: ["budget"] as const,
   /** Prefixo de todos os meses do realizado (invalidação). */
   budgetProgressAll: ["budget-progress"] as const,
@@ -313,6 +314,11 @@ export const providersQueryOptions = queryOptions({
   queryKey: queryKeys.providers,
   queryFn: ({ signal }) => api.providers(signal),
   staleTime: 5 * 60_000,
+});
+
+export const apiTokensQueryOptions = queryOptions({
+  queryKey: queryKeys.apiTokens,
+  queryFn: ({ signal }) => api.apiTokens(signal),
 });
 
 export const settingsQueryOptions = queryOptions({

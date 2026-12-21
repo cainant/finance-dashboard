@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type {
+  CreateApiTokenBody,
   CreateConnectionBody,
   LoginBody,
   SetupBody,
@@ -228,6 +229,32 @@ export function useUpdateSettingsMutation() {
       toast.success("Preferências salvas");
     },
     onError: (error) => toastError("Não foi possível salvar as preferências", error),
+  });
+}
+
+/** `POST /api/api-tokens`: o token só vem nesta resposta e não vai para o cache. */
+export function useCreateApiTokenMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (body: CreateApiTokenBody) => api.createApiToken(body),
+    gcTime: 0,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.apiTokens }),
+    onError: (error) => toastError("Não foi possível criar o token", error),
+  });
+}
+
+/** `DELETE /api/api-tokens/:id`: o token para de funcionar na hora. */
+export function useRevokeApiTokenMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => api.revokeApiToken(id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.apiTokens });
+      toast.success("Token revogado");
+    },
+    onError: (error) => toastError("Não foi possível revogar o token", error),
   });
 }
 
