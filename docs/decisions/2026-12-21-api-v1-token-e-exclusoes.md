@@ -1,7 +1,7 @@
 # API v1 com token e regras de exclusão no servidor
 
 - **Data:** 2026-12-21
-- **PR:** #<n>
+- **PR:** #2
 
 ## Contexto
 
