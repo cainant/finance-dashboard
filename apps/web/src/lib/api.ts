@@ -1,6 +1,7 @@
 import {
   accountsResponse,
   apiErrorSchema,
+  apiTokensResponse,
   apiRoutes,
   authProvidersResponse,
   billsResponse,
@@ -13,6 +14,7 @@ import {
   categoryBreakdownResponse,
   connectTokenResponse,
   connectionsResponse,
+  createdApiTokenResponse,
   creditCardsResponse,
   investmentsResponse,
   monthlyResponse,
@@ -32,6 +34,7 @@ import {
   type BudgetProgressQuery,
   type CashflowQuery,
   type CategoryBreakdownQuery,
+  type CreateApiTokenBody,
   type CreateConnectionBody,
   type LoginBody,
   type MonthlyQuery,
@@ -555,6 +558,22 @@ export const api = {
       body,
       schema: settingsResponse,
     });
+  },
+
+  apiTokens(signal?: AbortSignal) {
+    return apiRequest(apiRoutes.apiTokens, { schema: apiTokensResponse, signal });
+  },
+
+  createApiToken(body: CreateApiTokenBody) {
+    return apiRequest(apiRoutes.apiTokens, {
+      method: "POST",
+      body,
+      schema: createdApiTokenResponse,
+    });
+  },
+
+  revokeApiToken(id: string) {
+    return apiRequest(apiRoutes.apiToken(id), { method: "DELETE", schema: okResponse });
   },
 
   budget(signal?: AbortSignal) {

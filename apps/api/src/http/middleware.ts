@@ -8,6 +8,7 @@
  *   `Origin` igual à origem do request (a Pages Function preserva a origem).
  */
 import { createDb } from "@fd/database";
+import { V1_PREFIX } from "@fd/contracts";
 import { createMiddleware } from "hono/factory";
 
 import { createProvidersFromEnv, isProduction, type AppEnv } from "../env";
@@ -75,8 +76,10 @@ const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 export const csrfProtection = createMiddleware<AppEnv>(async (c, next) => {
   if (!MUTATING_METHODS.has(c.req.method)) return next();
 
-  // Webhooks usam segredo próprio (x-webhook-secret), não cookie de sessão.
-  if (new URL(c.req.url).pathname.startsWith("/api/webhooks/")) return next();
+  // Webhooks usam segredo próprio (x-webhook-secret) e a v1 só aceita
+  // `Authorization: Bearer`: sem cookie, o navegador não autentica nada sozinho.
+  const { pathname } = new URL(c.req.url);
+  if (pathname.startsWith("/api/webhooks/") || pathname.startsWith(`${V1_PREFIX}/`)) return next();
 
   const requestedWith = c.req.header("x-requested-with");
   if (requestedWith?.toLowerCase() === "fetch") return next();

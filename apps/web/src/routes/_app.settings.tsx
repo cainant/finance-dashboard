@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { PageHeader } from "@/components/domain/page-header";
 import { AccountSection } from "@/components/settings/account-section";
+import { ApiTokensSection } from "@/components/settings/api-tokens-section";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { DangerZoneSection } from "@/components/settings/danger-zone-section";
 import { PreferencesSection } from "@/components/settings/preferences-section";
@@ -29,6 +30,8 @@ function SettingsPage() {
         <AccountSection />
         <ProvidersSection />
       </div>
+
+      <ApiTokensSection />
 
       <DangerZoneSection />
     </div>

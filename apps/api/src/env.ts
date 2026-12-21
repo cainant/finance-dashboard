@@ -10,7 +10,7 @@ import {
   type KeyValueCache,
   type ProviderRegistry,
 } from "@fd/financial-providers";
-import type { User as ApiUser } from "@fd/contracts";
+import type { ApiTokenScope, User as ApiUser } from "@fd/contracts";
 
 /** Usuário autenticado (sem `password_hash`). */
 export type AuthUser = ApiUser;
@@ -27,6 +27,8 @@ export interface AppVariables {
   requestId: string;
   user?: AuthUser;
   session?: AuthSession;
+  /** Permissão do token nas rotas `/api/v1` (ausente nas rotas do front). */
+  tokenScope?: ApiTokenScope;
 }
 
 export type AppEnv = {

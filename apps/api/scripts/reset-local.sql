@@ -6,6 +6,8 @@
 DROP TABLE IF EXISTS budget_category_groups;
 DROP TABLE IF EXISTS card_payment_plans;
 DROP TABLE IF EXISTS balance_snapshots;
+DROP TABLE IF EXISTS exclusion_rules;
+DROP TABLE IF EXISTS api_tokens;
 DROP TABLE IF EXISTS transactions;
 DROP TABLE IF EXISTS bills;
 DROP TABLE IF EXISTS credit_cards;

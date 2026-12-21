@@ -12,6 +12,8 @@ export const CSRF_HEADERS = { "x-requested-with": "fetch" } as const;
 
 const TABLES_IN_DELETE_ORDER = [
   "login_attempts",
+  "api_tokens",
+  "exclusion_rules",
   "sessions",
   "settings",
   "budget_category_groups",

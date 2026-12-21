@@ -6,7 +6,9 @@
  *
  * Fonte da verdade: docs/architecture.md (seção "Modelo de dados (D1 / Drizzle)").
  */
+import { sql } from "drizzle-orm";
 import {
+  check,
   index,
   integer,
   primaryKey,
@@ -291,6 +293,12 @@ export const transactions = sqliteTable(
     budgetGroupId: text("budget_group_id").references(() => budgetGroups.id, {
       onDelete: "set null",
     }),
+    /**
+     * Decisão manual sobre exclusão dos resumos da API v1: `null` = segue as
+     * `exclusion_rules`, `true` = fora, `false` = entra mesmo que uma regra
+     * case. O sync nunca escreve esta coluna.
+     */
+    excludedOverride: integer("excluded_override", { mode: "boolean" }),
     createdAt: text("created_at")
       .notNull()
       .$defaultFn(() => nowIso()),
@@ -390,6 +398,62 @@ export const cardPaymentPlans = sqliteTable(
   (table) => [index("card_payment_plans_user_id_idx").on(table.userId)],
 );
 
+/** Permissão de um token: `read_write` inclui a leitura. */
+export const apiTokenScopes = ["read", "read_write"] as const;
+
+/** Token de cliente externo para `/api/v1` (só o hash; revogar = apagar a linha). */
+export const apiTokens = sqliteTable(
+  "api_tokens",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** SHA-256 (hex) do token — o token em si nunca é persistido. */
+    tokenHash: text("token_hash").notNull(),
+    /** Últimos caracteres, só para o dono reconhecer o token na lista. */
+    tokenHint: text("token_hint").notNull(),
+    scope: text("scope", { enum: apiTokenScopes }).notNull(),
+    expiresAt: text("expires_at"),
+    lastUsedAt: text("last_used_at"),
+    createdAt: text("created_at")
+      .notNull()
+      .$defaultFn(() => nowIso()),
+  },
+  (table) => [
+    uniqueIndex("api_tokens_token_hash_unique").on(table.tokenHash),
+    index("api_tokens_user_id_idx").on(table.userId),
+  ],
+);
+
+/**
+ * Regra de exclusão dos resumos da API v1: uma conta inteira **ou** um conjunto
+ * de palavras (JSON de strings normalizadas, casam em qualquer ordem).
+ */
+export const exclusionRules = sqliteTable(
+  "exclusion_rules",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    label: text("label").notNull(),
+    accountId: text("account_id").references(() => accounts.id, { onDelete: "cascade" }),
+    terms: text("terms_json", { mode: "json" }).$type<string[]>(),
+    createdAt: text("created_at")
+      .notNull()
+      .$defaultFn(() => nowIso()),
+  },
+  (table) => [
+    index("exclusion_rules_user_id_idx").on(table.userId),
+    check(
+      "exclusion_rules_target_check",
+      sql`(${table.accountId} IS NULL) <> (${table.terms} IS NULL)`,
+    ),
+  ],
+);
+
 export const settings = sqliteTable(
   "settings",
   {
@@ -429,6 +493,8 @@ export const schema = {
   budgetGroups,
   budgetCategoryGroups,
   cardPaymentPlans,
+  apiTokens,
+  exclusionRules,
   loginAttempts,
 };
 
@@ -473,6 +539,8 @@ export type BudgetGroup = typeof budgetGroups.$inferSelect;
 export type NewBudgetGroup = typeof budgetGroups.$inferInsert;
 export type BudgetCategoryGroup = typeof budgetCategoryGroups.$inferSelect;
 export type CardPaymentPlan = typeof cardPaymentPlans.$inferSelect;
+export type ApiToken = typeof apiTokens.$inferSelect;
+export type ExclusionRule = typeof exclusionRules.$inferSelect;
 export type NewSetting = typeof settings.$inferInsert;
 
 export type LoginAttempt = typeof loginAttempts.$inferSelect;

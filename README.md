@@ -130,6 +130,7 @@ O CI (`.github/workflows/ci.yml`) roda `format:check`, `lint`, `typecheck`, `tes
 ## Documentação
 
 - [Arquitetura e decisões](docs/architecture.md) — contrato entre as frentes.
+- [API v1](docs/api-v1.md) — token, endpoints e exemplos para clientes externos.
 - [Desenvolvimento local](docs/local-development.md) — `.dev.vars`, portas, reset do D1, Windows.
 - [Deploy no plano gratuito](docs/deploy.md) — D1, KV, Worker, Pages, OAuth, cron e webhook.
 - [Variáveis, secrets e bindings](docs/environment-variables.md) — o que configurar e onde.

@@ -57,7 +57,7 @@ quando algo exigir build.
 - `credit_cards` (account_id PK -> accounts, brand, level, limit_cents, available_limit_cents, closing_day, due_day)
 - `bills` (id, account_id, external_id, due_date, closing_date, total_cents, minimum_payment_cents, status derivado: `open|closed|paid|overdue` (Pluggy não envia status; derivar por datas/pagamentos)) — faturas
 - `categories` (id, user_id nullable (null = sistema), name, slug, icon (nome lucide), color, kind: `income|expense|transfer`, parent_id)
-- `transactions` (id, user_id, account_id, connection_id, external_id, date, description, amount_cents, currency, type, category_id, status: `posted|pending`, bill_id nullable, merchant, notes, installment_number nullable, total_installments nullable, budget_group_id nullable (exceção manual do grupo de metas; o sync nunca escreve), created_at, updated_at) — unique(account_id, external_id); índices em (user_id, date), (account_id, date), (category_id)
+- `transactions` (id, user_id, account_id, connection_id, external_id, date, description, amount_cents, currency, type, category_id, status: `posted|pending`, bill_id nullable, merchant, notes, installment_number nullable, total_installments nullable, budget_group_id nullable (exceção manual do grupo de metas; o sync nunca escreve), excluded_override nullable (exclusão manual na API v1: `1` fora, `0` dentro, null = regras; o sync nunca escreve), created_at, updated_at) — unique(account_id, external_id); índices em (user_id, date), (account_id, date), (category_id)
 - `balance_snapshots` (account_id, date, balance_cents) — PK(account_id, date); base para evolução patrimonial
 - `sync_runs` (id, connection_id, started_at, finished_at, status: `running|success|error`, error_code, error_message (sem dados sensíveis), stats_json)
 - `investments` (id, user_id, connection_id, external_id, type (`fixed_income|fund|equity|etf|security|other`), name, balance_cents, amount_profit_cents nullable, currency, updated_at) — unique(connection_id, external_id). Patrimônio = contas não-crédito + investimentos − faturas abertas.
@@ -65,6 +65,8 @@ quando algo exigir build.
 - `budget_groups` (id, user_id, name, color, target_bps (meta em pontos-base da renda de referência), position, created_at, updated_at) — grupos de metas; os 6 padrão nascem no primeiro `GET /api/budget` com id `<userId>:<slug>`
 - `card_payment_plans` (account_id PK → accounts (cartão), user_id, mode: `pay_on_due|reserve`, reserve_account_id nullable → accounts, reserve_investment_id nullable → investments, updated_at) — sem linha = `pay_on_due`; no máximo uma fonte de reserva
 - `budget_category_groups` (user_id, category_id, group_id) — PK(user_id, category_id); grupo padrão da categoria. Grupo efetivo da transação = `transactions.budget_group_id ?? budget_category_groups.group_id`
+- `api_tokens` (id, user_id, name, token_hash unique (SHA-256), token_hint (4 últimos caracteres), scope: `read|read_write`, expires_at nullable, last_used_at nullable (no máximo uma escrita por hora), created_at) — clientes de `/api/v1`
+- `exclusion_rules` (id, user_id, label, account_id nullable → accounts, terms_json nullable, created_at) — exatamente um alvo: conta ou palavras; avaliada na leitura, só em `/api/v1`
 
 Migrations versionadas em `packages/database/migrations` (geradas pelo drizzle-kit, dialeto sqlite/D1),
 aplicadas com `wrangler d1 migrations apply` (o `apps/api/wrangler.jsonc` aponta `migrations_dir` para lá).
@@ -105,6 +107,11 @@ Autenticadas (middleware de sessão):
 - `POST /api/providers/pluggy/connect-token` {itemId?} -> `{ accessToken, connectorId }` para o widget Pluggy Connect (nunca expõe clientSecret; `itemId` valida que o item pertence ao usuário; sem `webhookUrl` por item)
 - `GET/PUT /api/settings`
 - `GET  /api/budget` -> renda de referência, grupos de metas e vínculos categoria → grupo; `PUT /api/budget` {referenceIncomeCents?, groups?} (substitui a lista de grupos, soma ≤ 100%); `PUT /api/budget/categories/:categoryId` {groupId | null}; `GET /api/budget/progress?month=YYYY-MM` -> realizado × meta por grupo no mês (default: mês UTC; a web manda o mês de São Paulo). Ver `docs/decisions/2026-11-17-metas-por-grupo.md`
+- `GET/POST /api/api-tokens`, `DELETE /api/api-tokens/:id` -> tokens de `/api/v1`; o valor só aparece na criação
+
+Clientes externos (`Authorization: Bearer <token>`, sem cookie): `/api/v1/*`, contrato próprio em
+`packages/contracts/src/v1.ts`, guia em [api-v1.md](api-v1.md) e razões em
+`docs/decisions/2026-12-21-api-v1-token-e-exclusoes.md`. Em v1 só se acrescenta; quebrar exige `/api/v2`.
 
 ## Autenticação
 
@@ -114,6 +121,7 @@ App pessoal, sessão própria em D1, dois métodos de login (estratégias plugá
 - `GET /api/auth/providers` informa à UI quais métodos estão habilitados.
 - Senha com PBKDF2-SHA256 (WebCrypto, EXATAMENTE 100_000 iterações — teto do workerd; 100_001 lança erro em produção mas não no Node/wrangler dev; salt aleatório). por isso o login por senha é restrito a dev/teste (≈40 ms CPU > 10 ms do Free) — formato `pbkdf2$<iter>$<saltB64>$<hashB64>`.
 - Sessão: token aleatório 32 bytes (base64url) no cookie; no banco guarda-se apenas o SHA-256 do token. Expira em 30 dias, renovação deslizante.
+- Token de API: `lumen_` + 32 bytes aleatórios, só o SHA-256 no banco, vale apenas em `/api/v1`. Essas rotas não leem cookie e por isso ficam fora da checagem de CSRF.
 - Rate limit de login por senha via tabela D1 `login_attempts` (não KV — limite de escritas).
 - Recomendação adicional em produção: Cloudflare Access na frente (documentar, não obrigatório).
 - Usuário demo criado pelo seed local: `demo@finance.local` / `demo1234` (apenas ambiente local; documentado).

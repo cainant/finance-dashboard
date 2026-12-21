@@ -324,17 +324,16 @@ function cmdD1(rest, flags) {
         { cwd: API },
       )
     : run(
-        "pnpm",
+        process.execPath,
         [
-          "exec",
-          "wrangler",
+          "node_modules/wrangler/bin/wrangler.js",
           "d1",
           "execute",
           "DB",
           "--local",
           "--json",
           "--command",
-          JSON.stringify(sql),
+          sql,
         ],
         { cwd: API },
       );

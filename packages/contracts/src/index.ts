@@ -15,12 +15,14 @@
  * - `queries`  — validação de query string (período, filtros, paginação);
  * - `bodies`   — corpos de requisição;
  * - `responses`— respostas agregadas e listas;
- * - `routes`   — mapa tipado de rotas.
+ * - `routes`   — mapa tipado de rotas;
+ * - `v1`       — contrato público de `/api/v1` (clientes externos com token).
  */
 export * from "./common";
 export * from "./enums";
 
 export * from "./entities/account";
+export * from "./entities/api-token";
 export * from "./entities/bill";
 export * from "./entities/budget";
 export * from "./entities/card-reserve";
@@ -38,3 +40,4 @@ export * from "./queries";
 export * from "./bodies";
 export * from "./responses";
 export * from "./routes";
+export * from "./v1";

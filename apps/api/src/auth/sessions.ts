@@ -41,7 +41,7 @@ export async function hashSessionToken(token: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function generateSessionToken(): string {
+export function generateSessionToken(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(TOKEN_BYTES));
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);

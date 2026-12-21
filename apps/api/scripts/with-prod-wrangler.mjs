@@ -19,6 +19,7 @@ const apiDir = path.resolve(scriptDir, "..");
 const wranglerPath = path.join(apiDir, "wrangler.jsonc");
 const generatedPath = path.join(apiDir, ".wrangler.prod.generated.jsonc");
 const envDeployPath = path.join(apiDir, ".env.deploy");
+const wranglerBin = path.join(apiDir, "node_modules", "wrangler", "bin", "wrangler.js");
 
 function parseEnvFile(filePath) {
   if (!fs.existsSync(filePath)) return {};
@@ -143,17 +144,17 @@ process.on("SIGTERM", () => {
 });
 
 try {
-  const isWin = process.platform === "win32";
+  // Sem shell: no Windows ele quebraria (e até redirecionaria) SQL com espaços, `>` ou parênteses.
   const result = cp.spawnSync(
-    "pnpm",
-    ["exec", "wrangler", "--config", path.basename(generatedPath), ...args],
+    process.execPath,
+    [wranglerBin, "--config", path.basename(generatedPath), ...args],
     {
       cwd: apiDir,
       stdio: "inherit",
-      shell: isWin,
       env: process.env,
     },
   );
+  if (result.error) console.error(`[with-prod-wrangler] ${result.error.message}`);
   process.exitCode = result.status ?? 1;
 } finally {
   cleanup();

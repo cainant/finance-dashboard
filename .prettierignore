@@ -9,6 +9,7 @@ pnpm-lock.yaml
 packages/database/migrations
 apps/web/src/routeTree.gen.ts
 apps/api/worker-configuration.d.ts
+packages/contracts/openapi-v1.json
 
 # Documentação de outras frentes: não reformatar (fonte da verdade editada à mão)
 docs/
