@@ -7,7 +7,7 @@
  */
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { API_PREFIX, apiRoutes, type HealthResponse } from "@fd/contracts";
+import { API_PREFIX, apiRoutes, V1_PREFIX, type HealthResponse } from "@fd/contracts";
 
 import { authRoutes } from "./auth/routes";
 import { requireAuth } from "./auth/middleware";
@@ -15,6 +15,7 @@ import type { AppEnv } from "./env";
 import { mapError } from "./http/errors";
 import { csrfProtection, requestContext, requestLogger, secureHeaders } from "./http/middleware";
 import { accountRoutes } from "./routes/accounts";
+import { apiTokenRoutes } from "./routes/api-tokens";
 import { analyticsRoutes, overviewRoutes } from "./routes/analytics";
 import { billRoutes } from "./routes/bills";
 import { budgetRoutes } from "./routes/budget";
@@ -27,6 +28,7 @@ import { providerRoutes } from "./routes/providers";
 import { settingsRoutes } from "./routes/settings";
 import { transactionRoutes } from "./routes/transactions";
 import { webhookRoutes } from "./sync/webhook";
+import { v1Routes } from "./v1/routes";
 
 export function createApp() {
   const app = new Hono<AppEnv>();
@@ -71,6 +73,8 @@ export function createApp() {
     `${API_PREFIX}/budget`,
     `${API_PREFIX}/budget/*`,
     `${API_PREFIX}/card-reserves`,
+    `${API_PREFIX}/api-tokens`,
+    `${API_PREFIX}/api-tokens/*`,
   ];
   for (const path of protectedPaths) app.use(path, requireAuth);
 
@@ -89,6 +93,9 @@ export function createApp() {
   app.route(`${API_PREFIX}/providers`, providerRoutes);
   app.route(`${API_PREFIX}/settings`, settingsRoutes);
   app.route(`${API_PREFIX}/budget`, budgetRoutes);
+  app.route(`${API_PREFIX}/api-tokens`, apiTokenRoutes);
+  // Clientes externos: só token (`requireApiToken`), nunca a sessão do front.
+  app.route(V1_PREFIX, v1Routes);
 
   app.notFound((c) =>
     c.json({ error: { code: "not_found", message: "Rota não encontrada" } }, 404),

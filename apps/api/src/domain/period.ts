@@ -68,3 +68,11 @@ export function addMonths(monthStart: string, months: number): string {
 export function monthKey(date: string): string {
   return date.slice(0, 7);
 }
+
+/**
+ * Data civil de hoje em São Paulo. A API v1 usa esta em vez de `todayIsoDate`
+ * (UTC): às 21h do dia do vencimento, "vence amanhã" não pode virar "hoje".
+ */
+export function todayInSaoPaulo(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(now);
+}

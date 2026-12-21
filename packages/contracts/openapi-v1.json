@@ -1,0 +1,2382 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Lumen Finance API",
+    "version": "1.0.0",
+    "description": "API para clientes externos. Valores em centavos de BRL (inteiros), datas civis `YYYY-MM-DD`. Guia com exemplos: docs/api-v1.md."
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "security": [
+    {
+      "apiToken": []
+    }
+  ],
+  "paths": {
+    "/catalog": {
+      "get": {
+        "operationId": "getCatalog",
+        "summary": "Ids de contas, categorias e grupos de metas",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Catalog"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido, revogado ou expirado (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions": {
+      "get": {
+        "operationId": "listTransactions",
+        "summary": "Lista lançamentos com filtros e paginação por cursor",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Um único dia. Não combina com `from`/`to`.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Início do período, inclusivo. Padrão: 29 dias antes de `to`.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Fim do período, inclusivo. Padrão: hoje em America/Sao_Paulo.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": false,
+            "description": "Conta ou cartão (`catalog.accounts[].id`).",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "required": false,
+            "description": "Categoria, ou `none` para sem categoria.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "budgetGroupId",
+            "in": "query",
+            "required": false,
+            "description": "Grupo de metas efetivo, ou `none` para sem grupo.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Busca em descrição e estabelecimento. Todas as palavras precisam aparecer, em qualquer ordem, sem diferenciar acento ou maiúscula.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "description": "`income` = entrada, `expense` = saída, `transfer` = entre contas do titular.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "income",
+                "expense",
+                "transfer"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "`posted` = efetivada, `pending` = pendente. Omitido = as duas.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "posted",
+                "pending"
+              ]
+            }
+          },
+          {
+            "name": "exclusions",
+            "in": "query",
+            "required": false,
+            "description": "`ignore` = lista tudo, com `excluded` marcado; `apply` = esconde os excluídos; `only` = só os excluídos.",
+            "schema": {
+              "default": "ignore",
+              "type": "string",
+              "enum": [
+                "ignore",
+                "apply",
+                "only"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "`amount_asc` traz as maiores despesas primeiro (valores negativos).",
+            "schema": {
+              "default": "date_desc",
+              "type": "string",
+              "enum": [
+                "date_desc",
+                "date_asc",
+                "amount_desc",
+                "amount_asc"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "`page.nextCursor` da página anterior.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionsPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou corpo inválido (`validation_error` ou `bad_request`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido, revogado ou expirado (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateTransactions",
+        "summary": "Recategoriza vários lançamentos",
+        "description": "Atômico: se um item for inválido, nenhum é gravado.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTransactions"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdatedTransactions"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou corpo inválido (`validation_error` ou `bad_request`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido, revogado ou expirado (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Token só de leitura em rota de escrita (`insufficient_scope`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{id}": {
+      "patch": {
+        "operationId": "updateTransaction",
+        "summary": "Altera categoria, grupo de metas ou exclusão de um lançamento",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id do lançamento.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTransaction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou corpo inválido (`validation_error` ou `bad_request`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido, revogado ou expirado (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Token só de leitura em rota de escrita (`insufficient_scope`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/summary": {
+      "get": {
+        "operationId": "getSummary",
+        "summary": "Receitas, despesas, resultado e quebras do período",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Um único dia. Não combina com `from`/`to`.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Início do período, inclusivo. Padrão: 29 dias antes de `to`.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Fim do período, inclusivo. Padrão: hoje em America/Sao_Paulo.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": false,
+            "description": "Conta ou cartão (`catalog.accounts[].id`).",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "required": false,
+            "description": "Categoria, ou `none` para sem categoria.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "budgetGroupId",
+            "in": "query",
+            "required": false,
+            "description": "Grupo de metas efetivo, ou `none` para sem grupo.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Busca em descrição e estabelecimento. Todas as palavras precisam aparecer, em qualquer ordem, sem diferenciar acento ou maiúscula.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Padrão `posted`, a mesma regra dos indicadores do Lumen.",
+            "schema": {
+              "default": "posted",
+              "type": "string",
+              "enum": [
+                "posted",
+                "pending",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "exclusions",
+            "in": "query",
+            "required": false,
+            "description": "`apply` = tira os excluídos; `ignore` = soma tudo; `only` = soma só os excluídos.",
+            "schema": {
+              "default": "apply",
+              "type": "string",
+              "enum": [
+                "ignore",
+                "apply",
+                "only"
+              ]
+            }
+          },
+          {
+            "name": "top",
+            "in": "query",
+            "required": false,
+            "description": "Itens em `topExpenses` e `byCounterparty`.",
+            "schema": {
+              "default": 10,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Summary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou corpo inválido (`validation_error` ou `bad_request`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido, revogado ou expirado (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/position": {
+      "get": {
+        "operationId": "getPosition",
+        "summary": "Saldos, investimentos, cartões e faturas a vencer",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "description": "Horizonte de vencimento das faturas, em dias.",
+            "schema": {
+              "default": 45,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Position"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou corpo inválido (`validation_error` ou `bad_request`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido, revogado ou expirado (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/exclusion-rules": {
+      "get": {
+        "operationId": "listExclusionRules",
+        "summary": "Regras de exclusão",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExclusionRules"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido, revogado ou expirado (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createExclusionRule",
+        "summary": "Cria uma regra de exclusão",
+        "description": "Vale na hora para o histórico inteiro e para os próximos lançamentos.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExclusionRule"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExclusionRule"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou corpo inválido (`validation_error` ou `bad_request`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido, revogado ou expirado (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Token só de leitura em rota de escrita (`insufficient_scope`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Limite de regras atingido (`conflict`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/exclusion-rules/{id}": {
+      "delete": {
+        "operationId": "deleteExclusionRule",
+        "summary": "Apaga uma regra de exclusão",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id da regra.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido, revogado ou expirado (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Token só de leitura em rota de escrita (`insufficient_scope`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Token criado em Configurações › Acesso por API."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "minLength": 1
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1
+              },
+              "details": {}
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "Transaction": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Estável entre sincronizações."
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "description": {
+            "type": "string",
+            "description": "Texto do banco, com documentos e contas mascarados."
+          },
+          "counterparty": {
+            "description": "Pessoa ou estabelecimento, extraído da descrição. `null` se não identificado.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Negativo = saída, positivo = entrada. Inteiro em centavos de BRL."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "income",
+              "expense",
+              "transfer"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "posted",
+              "pending"
+            ]
+          },
+          "isTransfer": {
+            "type": "boolean",
+            "description": "Entre contas do titular ou pagamento de fatura: não é receita nem despesa."
+          },
+          "account": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "name": {
+                "type": "string"
+              },
+              "institution": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "checking",
+                  "savings",
+                  "credit_card",
+                  "investment",
+                  "other"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "institution",
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "budgetGroup": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "transaction",
+                      "category"
+                    ],
+                    "description": "`transaction` = exceção do lançamento; `category` = padrão da categoria."
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "source"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Grupo de metas efetivo."
+          },
+          "installment": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "number": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "total": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "number",
+                  "total"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "excluded": {
+            "type": "boolean",
+            "description": "Fora dos resumos com `exclusions=apply`."
+          },
+          "exclusion": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "transaction",
+                      "rule"
+                    ],
+                    "description": "Quem decidiu: marcação no lançamento ou regra."
+                  },
+                  "ruleId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "source",
+                  "ruleId"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` quando não há marcação nem regra que case."
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "description",
+          "counterparty",
+          "amountCents",
+          "type",
+          "status",
+          "isTransfer",
+          "account",
+          "category",
+          "budgetGroup",
+          "installment",
+          "excluded",
+          "exclusion"
+        ],
+        "additionalProperties": false,
+        "description": "Lançamento"
+      },
+      "TransactionsPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Transaction"
+            }
+          },
+          "page": {
+            "type": "object",
+            "properties": {
+              "nextCursor": {
+                "description": "`null` na última página.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "nextCursor"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ],
+        "additionalProperties": false
+      },
+      "TransactionResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Transaction"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "UpdatedTransactions": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Transaction"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "UpdateTransaction": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "description": "`null` remove a categoria. O sync não sobrescreve.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "budgetGroupId": {
+            "description": "`null` remove a exceção e volta ao grupo da categoria.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "excluded": {
+            "description": "`true` = excluir, `false` = incluir mesmo com regra, `null` = seguir as regras.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateTransactions": {
+        "type": "object",
+        "properties": {
+          "updates": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "categoryId": {
+                  "description": "`null` remove a categoria. O sync não sobrescreve.",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "budgetGroupId": {
+                  "description": "`null` remove a exceção e volta ao grupo da categoria.",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "excluded": {
+                  "description": "`true` = excluir, `false` = incluir mesmo com regra, `null` = seguir as regras.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "updates"
+        ],
+        "additionalProperties": false
+      },
+      "Summary": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "period": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "to": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "posted",
+                  "pending",
+                  "all"
+                ]
+              },
+              "exclusions": {
+                "type": "string",
+                "enum": [
+                  "ignore",
+                  "apply",
+                  "only"
+                ]
+              },
+              "totals": {
+                "type": "object",
+                "properties": {
+                  "incomeCents": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Receitas (positivo). Inteiro em centavos de BRL."
+                  },
+                  "expensesCents": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Despesas em módulo (positivo). Inteiro em centavos de BRL."
+                  },
+                  "resultCents": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Receitas menos despesas. Inteiro em centavos de BRL."
+                  },
+                  "transactionCount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "incomeCents",
+                  "expensesCents",
+                  "resultCents",
+                  "transactionCount"
+                ],
+                "additionalProperties": false,
+                "description": "Só `income` e `expense`; transferências ficam fora."
+              },
+              "monthlyAverage": {
+                "type": "object",
+                "properties": {
+                  "months": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "incomeCents": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Receitas (positivo). Inteiro em centavos de BRL."
+                  },
+                  "expensesCents": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Despesas em módulo (positivo). Inteiro em centavos de BRL."
+                  },
+                  "resultCents": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Receitas menos despesas. Inteiro em centavos de BRL."
+                  }
+                },
+                "required": [
+                  "months",
+                  "incomeCents",
+                  "expensesCents",
+                  "resultCents"
+                ],
+                "additionalProperties": false,
+                "description": "Totais divididos pelos meses do período; mês parcial conta como inteiro."
+              },
+              "byMonth": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "month": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                    },
+                    "incomeCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Receitas (positivo). Inteiro em centavos de BRL."
+                    },
+                    "expensesCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Despesas em módulo (positivo). Inteiro em centavos de BRL."
+                    },
+                    "resultCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Receitas menos despesas. Inteiro em centavos de BRL."
+                    },
+                    "transactionCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "month",
+                    "incomeCents",
+                    "expensesCents",
+                    "resultCents",
+                    "transactionCount"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Todos os meses do período, inclusive os zerados."
+              },
+              "byCategory": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "categoryId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "incomeCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Receitas (positivo). Inteiro em centavos de BRL."
+                    },
+                    "expensesCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Despesas em módulo (positivo). Inteiro em centavos de BRL."
+                    },
+                    "resultCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Receitas menos despesas. Inteiro em centavos de BRL."
+                    },
+                    "transactionCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "categoryId",
+                    "name",
+                    "incomeCents",
+                    "expensesCents",
+                    "resultCents",
+                    "transactionCount"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "byBudgetGroup": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "budgetGroupId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "incomeCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Receitas (positivo). Inteiro em centavos de BRL."
+                    },
+                    "expensesCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Despesas em módulo (positivo). Inteiro em centavos de BRL."
+                    },
+                    "resultCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Receitas menos despesas. Inteiro em centavos de BRL."
+                    },
+                    "transactionCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "budgetGroupId",
+                    "name",
+                    "incomeCents",
+                    "expensesCents",
+                    "resultCents",
+                    "transactionCount"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "byAccount": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "account": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "institution": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "checking",
+                            "savings",
+                            "credit_card",
+                            "investment",
+                            "other"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "institution",
+                        "type"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "incomeCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Receitas (positivo). Inteiro em centavos de BRL."
+                    },
+                    "expensesCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Despesas em módulo (positivo). Inteiro em centavos de BRL."
+                    },
+                    "resultCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Receitas menos despesas. Inteiro em centavos de BRL."
+                    },
+                    "transactionCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "account",
+                    "incomeCents",
+                    "expensesCents",
+                    "resultCents",
+                    "transactionCount"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "topExpenses": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Transaction"
+                }
+              },
+              "byCounterparty": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "incomeCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Receitas (positivo). Inteiro em centavos de BRL."
+                    },
+                    "expensesCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Despesas em módulo (positivo). Inteiro em centavos de BRL."
+                    },
+                    "resultCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Receitas menos despesas. Inteiro em centavos de BRL."
+                    },
+                    "transactionCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "incomeCents",
+                    "expensesCents",
+                    "resultCents",
+                    "transactionCount"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Maior volume primeiro (receitas + despesas)."
+              },
+              "leftOut": {
+                "type": "object",
+                "properties": {
+                  "excluded": {
+                    "type": "object",
+                    "properties": {
+                      "incomeCents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "Receitas (positivo). Inteiro em centavos de BRL."
+                      },
+                      "expensesCents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "Despesas em módulo (positivo). Inteiro em centavos de BRL."
+                      },
+                      "resultCents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "Receitas menos despesas. Inteiro em centavos de BRL."
+                      },
+                      "transactionCount": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "incomeCents",
+                      "expensesCents",
+                      "resultCents",
+                      "transactionCount"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Tirado pelas exclusões, no mesmo filtro e status."
+                  },
+                  "pending": {
+                    "type": "object",
+                    "properties": {
+                      "incomeCents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "Receitas (positivo). Inteiro em centavos de BRL."
+                      },
+                      "expensesCents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "Despesas em módulo (positivo). Inteiro em centavos de BRL."
+                      },
+                      "resultCents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "Receitas menos despesas. Inteiro em centavos de BRL."
+                      },
+                      "transactionCount": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "incomeCents",
+                      "expensesCents",
+                      "resultCents",
+                      "transactionCount"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Pendentes com o mesmo recorte de exclusões, quando `status=posted`."
+                  }
+                },
+                "required": [
+                  "excluded",
+                  "pending"
+                ],
+                "additionalProperties": false,
+                "description": "O que ficou de fora dos totais, para conferência."
+              }
+            },
+            "required": [
+              "period",
+              "status",
+              "exclusions",
+              "totals",
+              "monthlyAverage",
+              "byMonth",
+              "byCategory",
+              "byBudgetGroup",
+              "byAccount",
+              "topExpenses",
+              "byCounterparty",
+              "leftOut"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "Position": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "asOf": {
+                "type": "string",
+                "format": "date",
+                "description": "Hoje em America/Sao_Paulo."
+              },
+              "accounts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "institution": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "checking",
+                        "savings",
+                        "credit_card",
+                        "investment",
+                        "other"
+                      ]
+                    },
+                    "balanceCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Saldo. Inteiro em centavos de BRL."
+                    },
+                    "availableCents": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Última atualização do saldo."
+                    },
+                    "excluded": {
+                      "type": "boolean",
+                      "description": "`true` quando uma regra de exclusão aponta para a conta (não é do titular)."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "institution",
+                    "type",
+                    "balanceCents",
+                    "availableCents",
+                    "updatedAt",
+                    "excluded"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "investments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "institution": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "fixed_income",
+                        "fund",
+                        "equity",
+                        "etf",
+                        "security",
+                        "other"
+                      ]
+                    },
+                    "balanceCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Valor atual. Inteiro em centavos de BRL."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "institution",
+                    "type",
+                    "balanceCents",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "cards": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "institution": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "checking",
+                        "savings",
+                        "credit_card",
+                        "investment",
+                        "other"
+                      ]
+                    },
+                    "debtCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Saldo devedor, inclui parcelas quando o banco as informa. Inteiro em centavos de BRL."
+                    },
+                    "limitCents": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "availableLimitCents": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "dueDay": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "excluded": {
+                      "type": "boolean",
+                      "description": "`true` quando uma regra de exclusão aponta para a conta (não é do titular)."
+                    },
+                    "bills": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "dueDate": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "daysUntilDue": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Negativo quando já venceu."
+                          },
+                          "closingDate": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "totalCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Valor da fatura. Inteiro em centavos de BRL."
+                          },
+                          "minimumPaymentCents": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "closed",
+                              "paid",
+                              "overdue"
+                            ]
+                          },
+                          "estimated": {
+                            "type": "boolean",
+                            "description": "`true` = fatura ainda aberta, calculada pelos lançamentos; o valor pode subir."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "dueDate",
+                          "daysUntilDue",
+                          "closingDate",
+                          "totalCents",
+                          "minimumPaymentCents",
+                          "status",
+                          "estimated"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Não pagas, da mais próxima à mais distante."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "institution",
+                    "type",
+                    "debtCents",
+                    "limitCents",
+                    "availableLimitCents",
+                    "dueDay",
+                    "updatedAt",
+                    "excluded",
+                    "bills"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "totals": {
+                "type": "object",
+                "properties": {
+                  "own": {
+                    "type": "object",
+                    "properties": {
+                      "cashCents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "Contas corrente, poupança e outras. Inteiro em centavos de BRL."
+                      },
+                      "investmentsCents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "Investimentos. Inteiro em centavos de BRL."
+                      },
+                      "cardDebtCents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "Saldo devedor dos cartões. Inteiro em centavos de BRL."
+                      },
+                      "billsDueCents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "Faturas não pagas dentro do horizonte. Inteiro em centavos de BRL."
+                      }
+                    },
+                    "required": [
+                      "cashCents",
+                      "investmentsCents",
+                      "cardDebtCents",
+                      "billsDueCents"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Contas e cartões do titular."
+                  },
+                  "excluded": {
+                    "type": "object",
+                    "properties": {
+                      "cashCents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "Contas corrente, poupança e outras. Inteiro em centavos de BRL."
+                      },
+                      "investmentsCents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "Investimentos. Inteiro em centavos de BRL."
+                      },
+                      "cardDebtCents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "Saldo devedor dos cartões. Inteiro em centavos de BRL."
+                      },
+                      "billsDueCents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "Faturas não pagas dentro do horizonte. Inteiro em centavos de BRL."
+                      }
+                    },
+                    "required": [
+                      "cashCents",
+                      "investmentsCents",
+                      "cardDebtCents",
+                      "billsDueCents"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Contas e cartões excluídos por regra."
+                  }
+                },
+                "required": [
+                  "own",
+                  "excluded"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "asOf",
+              "accounts",
+              "investments",
+              "cards",
+              "totals"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "Catalog": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "accounts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "institution": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "checking",
+                        "savings",
+                        "credit_card",
+                        "investment",
+                        "other"
+                      ]
+                    },
+                    "excluded": {
+                      "type": "boolean",
+                      "description": "`true` quando uma regra de exclusão aponta para a conta (não é do titular)."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "institution",
+                    "type",
+                    "excluded"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "categories": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "income",
+                        "expense",
+                        "transfer"
+                      ]
+                    },
+                    "budgetGroupId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Grupo de metas padrão da categoria."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "kind",
+                    "budgetGroupId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "budgetGroups": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "accounts",
+              "categories",
+              "budgetGroups"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "ExclusionRule": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "label": {
+                "type": "string"
+              },
+              "accountId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "terms": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Palavras normalizadas da regra de texto."
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "accountId",
+              "terms",
+              "createdAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "ExclusionRules": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "label": {
+                  "type": "string"
+                },
+                "accountId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "terms": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Palavras normalizadas da regra de texto."
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "accountId",
+                "terms",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "CreateExclusionRule": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Por que está fora."
+          },
+          "accountId": {
+            "description": "Exclui a conta ou o cartão inteiro.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "text": {
+            "description": "Exclui lançamentos cuja descrição ou estabelecimento contenha todas estas palavras inteiras, em qualquer ordem.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "additionalProperties": false
+      },
+      "Ok": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

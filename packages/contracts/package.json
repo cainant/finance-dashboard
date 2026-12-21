@@ -6,6 +6,7 @@
   "description": "Schemas Zod e tipos compartilhados dos DTOs da API",
   "exports": {
     ".": "./src/index.ts",
+    "./openapi-v1.json": "./openapi-v1.json",
     "./*": "./src/*.ts"
   },
   "scripts": {

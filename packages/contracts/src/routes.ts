@@ -69,6 +69,9 @@ export const apiRoutes = {
 
   settings: route("/settings"),
 
+  apiTokens: route("/api-tokens"),
+  apiToken: (id: string) => withId("/api-tokens", id),
+
   budget: route("/budget"),
   budgetProgress: route("/budget/progress"),
   budgetCategory: (categoryId: string) => withId("/budget/categories", categoryId),

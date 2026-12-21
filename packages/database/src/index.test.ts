@@ -24,7 +24,18 @@ const expectedTables = [
   "budget_groups",
   "budget_category_groups",
   "card_payment_plans",
+  "api_tokens",
+  "exclusion_rules",
 ] as const;
+
+/** Tabelas criadas por migrations posteriores à 0000. */
+const laterTables: readonly string[] = [
+  "budget_groups",
+  "budget_category_groups",
+  "card_payment_plans",
+  "api_tokens",
+  "exclusion_rules",
+];
 
 const expectedCategorySlugs = [
   "mercado",
@@ -94,13 +105,12 @@ describe("@fd/database schema", () => {
 });
 
 describe("migration 0000_init", () => {
-  it.each(
-    expectedTables.filter(
-      (table) => !table.startsWith("budget_") && table !== "card_payment_plans",
-    ),
-  )("cria a tabela %s", (table) => {
-    expect(migrationSql).toContain(`CREATE TABLE \`${table}\` (`);
-  });
+  it.each(expectedTables.filter((table) => !laterTables.includes(table)))(
+    "cria a tabela %s",
+    (table) => {
+      expect(migrationSql).toContain(`CREATE TABLE \`${table}\` (`);
+    },
+  );
 
   it("cria as uniques e índices principais", () => {
     for (const indexName of [...expectedUniqueIndexes, ...expectedIndexes]) {

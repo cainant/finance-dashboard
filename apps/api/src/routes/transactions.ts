@@ -17,20 +17,14 @@ import {
   type TransactionsSummaryResponse,
   type UncategorizedCountResponse,
 } from "@fd/contracts";
-import {
-  accounts,
-  budgetGroups,
-  categories,
-  connections,
-  institutions,
-  transactions,
-} from "@fd/database/schema";
-import { and, asc, desc, eq, isNull, or, sql, type SQL } from "drizzle-orm";
+import { accounts, categories, connections, institutions, transactions } from "@fd/database/schema";
+import { and, asc, desc, eq, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 
 import { currentUser } from "../auth/middleware";
 import { decodeCursor, encodeCursor } from "../domain/cursor";
 import { transactionDto } from "../domain/dto";
+import { editTransactions } from "../domain/transaction-edits";
 import {
   transactionFilterConditions,
   transactionsSummary,
@@ -150,54 +144,10 @@ transactionRoutes.patch(
   jsonBody(updateTransactionBody),
   async (c) => {
     const user = currentUser(c);
-    const db = c.get("db");
     const { id } = c.req.valid("param");
     const body = c.req.valid("json");
 
-    const [existing] = await db
-      .select()
-      .from(transactions)
-      .where(and(eq(transactions.id, id), eq(transactions.userId, user.id)))
-      .limit(1);
-    if (!existing) throw notFound("Transação não encontrada");
-
-    if (body.categoryId !== undefined && body.categoryId !== null) {
-      const [category] = await db
-        .select()
-        .from(categories)
-        .where(
-          and(
-            eq(categories.id, body.categoryId),
-            or(isNull(categories.userId), eq(categories.userId, user.id)),
-          ),
-        )
-        .limit(1);
-      if (!category) throw badRequest("Categoria inválida");
-    }
-
-    if (body.budgetGroupId !== undefined && body.budgetGroupId !== null) {
-      const [group] = await db
-        .select({ id: budgetGroups.id })
-        .from(budgetGroups)
-        .where(and(eq(budgetGroups.id, body.budgetGroupId), eq(budgetGroups.userId, user.id)))
-        .limit(1);
-      if (!group) throw badRequest("Grupo de metas inválido");
-    }
-
-    const now = new Date().toISOString();
-    const changes: Partial<typeof transactions.$inferInsert> = { updatedAt: now };
-    if (body.categoryId !== undefined) {
-      changes.categoryId = body.categoryId;
-      // Marca como edição manual: o sync não sobrescreve mais esta categoria.
-      changes.categorySource = "user";
-    }
-    if (body.notes !== undefined) changes.notes = body.notes ?? null;
-    if (body.budgetGroupId !== undefined) changes.budgetGroupId = body.budgetGroupId;
-
-    await db
-      .update(transactions)
-      .set(changes)
-      .where(and(eq(transactions.id, id), eq(transactions.userId, user.id)));
+    await editTransactions(c.get("db"), user.id, [{ id, ...body }]);
 
     const [row] = await selectTransactions(c)
       .where(and(eq(transactions.id, id), eq(transactions.userId, user.id)))
