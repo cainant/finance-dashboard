@@ -41,7 +41,7 @@ login GitHub fica desabilitado.
   `@hono/zod-validator` usando os schemas de `@fd/contracts`.
 - CORS desligado (origem única). Métodos mutáveis exigem
   `X-Requested-With: fetch` **ou** `Origin` igual à origem do request
-  (webhooks são isentos e usam segredo próprio).
+  (webhooks e `/api/v1` são isentos: usam segredo próprio e token, nunca cookie).
 - `x-request-id` é ecoado na resposta; logs não incluem corpo, query string,
   valores financeiros ou tokens.
 - Dinheiro sempre em centavos (`integer`); datas civis `YYYY-MM-DD`; timestamps
@@ -103,6 +103,10 @@ login GitHub fica desabilitado.
 | `GET /api/providers`                                                          | `providersResponse`                                                                |
 | `POST /api/providers/pluggy/connect-token` `{ itemId? }`                      | `{ accessToken, connectorId }` (nunca expõe clientSecret; sem webhookUrl por item) |
 | `GET/PUT /api/settings`                                                       | `settingsResponse`                                                                 |
+| `GET/POST /api/api-tokens`, `DELETE /api/api-tokens/:id`                      | tokens de `/api/v1` (o valor só na criação)                                        |
+
+Clientes externos usam `/api/v1/*` com `Authorization: Bearer`: ver
+[docs/api-v1.md](../../docs/api-v1.md).
 
 Notas de contrato/comportamento:
 
