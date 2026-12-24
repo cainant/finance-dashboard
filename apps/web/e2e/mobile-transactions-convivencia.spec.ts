@@ -78,6 +78,27 @@ async function nextFrames(page: Page) {
   );
 }
 
+/**
+ * Espera a inércia do gesto acabar. Enquanto a lista desliza, `scrollTo` não a segura e o próximo
+ * toque só freia a rolagem, em vez de arrastar o que está embaixo do dedo.
+ */
+async function waitForScrollToSettle(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let last = window.scrollY;
+        let still = 0;
+        const check = () => {
+          still = window.scrollY === last ? still + 1 : 0;
+          last = window.scrollY;
+          if (still >= 10) resolve();
+          else requestAnimationFrame(check);
+        };
+        requestAnimationFrame(check);
+      }),
+  );
+}
+
 /** Centro da primeira linha de lançamento visível (a lista está no topo). */
 async function firstRowCenter(page: Page) {
   const box = await rows(page).first().boundingBox();
@@ -610,9 +631,11 @@ test.describe("sheets, histórico e transições", () => {
     // Rolagem vertical por gesto de toque na lista.
     await touchDrag(page, { x: 195, y: 650 }, { dx: 0, dy: -400 });
     await expect.poll(() => scrollY(page)).toBeGreaterThan(150);
+    await waitForScrollToSettle(page);
 
     // O trilho de chips rola na horizontal por gesto.
     await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(() => scrollY(page)).toBe(0);
     const rail = page.locator('[data-slot="tx-toolbar"] .no-scrollbar').first();
     const overflow = await rail.evaluate((element) => element.scrollWidth - element.clientWidth);
     if (overflow > 0) {
